@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>影庭 KAGENIWA · 影子模拟器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>影庭<span class="en">KAGENIWA</span></h1>
+    <div class="core">木は外にある。庭に招くのは、影だけ。</div>
+    <div class="spec">4 × 4 m 石灰白墙庭院 · 净高 2.6 m / 总高 2.8 m<br>1200 × 1200 天窗 · 2400 无框推拉门 · 西南墙外既有落叶树</div>
+  </header>
+
+  <div class="layout">
+    <section>
+      <div class="stage-card">
+        <div class="stage" id="stage">
+          <canvas id="cv"></canvas>
+          <div class="overlay ov-clock">
+            <div class="date" id="ovDate">10月15日</div>
+            <div class="time" id="ovTime">13:30</div>
+            <div class="season" id="ovSeason">秋 · 叶色转赭</div>
+          </div>
+          <div class="overlay ov-hint">拖动旋转视角<br>滚轮缩放</div>
+          <div class="overlay ov-status" id="ovStatus">—</div>
+          <div class="overlay ov-tools">
+            <button id="zoomOut" aria-label="缩小">−</button>
+            <button id="zoomIn" aria-label="放大">＋</button>
+            <button id="resetView" aria-label="重置视角" style="font-size:14px;">⌂</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">太阳高度角</div><div class="v" id="stAlt">—</div><div class="s" id="stAltS">—</div></div>
+          <div class="stat"><div class="k">太阳方位角</div><div class="v" id="stAz">—</div><div class="s" id="stAzS">自正北顺时针</div></div>
+          <div class="stat"><div class="k">长椅 · 树影覆盖</div><div class="v" id="stBench">—</div><div class="s" id="stBenchS">—</div></div>
+          <div class="stat"><div class="k">直射光斑</div><div class="v" id="stPatch">—</div><div class="s" id="stPatchS">—</div></div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <h2>时间<span class="en">TIME</span></h2>
+        <div class="chips" id="seasonChips">
+          <button class="chip" data-day="80">春分</button>
+          <button class="chip" data-day="172">夏至</button>
+          <button class="chip" data-day="266">秋分</button>
+          <button class="chip" data-day="355">冬至</button>
+        </div>
+        <div class="ctl">
+          <div class="row"><label for="dateRange">日期</label><span class="val" id="dateVal">10月15日</span></div>
+          <input type="range" id="dateRange" min="1" max="365" step="1" value="288">
+        </div>
+        <div class="ctl">
+          <div class="row"><label for="timeRange">时刻（真太阳时）</label><span class="val" id="timeVal">13:30</span></div>
+          <input type="range" id="timeRange" min="0" max="24" step="0.05" value="13.5">
+        </div>
+        <div class="btnrow">
+          <button class="act" id="playDay">▶ 播放一天</button>
+          <button class="act ghost" id="playYear">▶ 播放一年</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>地点纬度<span class="en">LATITUDE</span></h2>
+        <div class="chips" id="latChips">
+          <button class="chip on" data-lat="30.6">武汉<small>30.6°</small></button>
+          <button class="chip" data-lat="35.7">东京<small>35.7°</small></button>
+          <button class="chip" data-lat="57">里加<small>57.0°</small></button>
+        </div>
+        <div class="ctl">
+          <div class="row"><label for="latRange">北纬</label><span class="val" id="latVal">30.6°</span></div>
+          <input type="range" id="latRange" min="5" max="65" step="0.1" value="30.6">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>方案参数<span class="en">DESIGN</span></h2>
+        <div class="ctl">
+          <div class="row"><label for="treeH">树高</label><span class="val" id="treeHVal">5.6 m</span></div>
+          <input type="range" id="treeH" min="3.5" max="8" step="0.1" value="5.6">
+        </div>
+        <div class="ctl">
+          <div class="row"><label for="canopyR">树冠半径</label><span class="val" id="canopyRVal">1.8 m</span></div>
+          <input type="range" id="canopyR" min="0.8" max="2.6" step="0.1" value="1.8">
+        </div>
+        <div class="ctl">
+          <div class="row"><label for="skyX">天窗位置 · 东西</label><span class="val" id="skyXVal">偏西 0.4 m</span></div>
+          <input type="range" id="skyX" min="-1.3" max="1.3" step="0.1" value="-0.4">
+        </div>
+        <div class="ctl">
+          <div class="row"><label for="skyY">天窗位置 · 南北</label><span class="val" id="skyYVal">偏南 0.4 m</span></div>
+          <input type="range" id="skyY" min="-1.3" max="1.3" step="0.1" value="-0.4">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>平面与日照<span class="en">PLAN</span></h2>
+        <div class="plan-wrap">
+          <canvas id="plan" width="300" height="300"></canvas>
+          <div class="plan-info" id="planInfo">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>画面<span class="en">VIEW</span></h2>
+        <div class="toggles">
+          <label class="tog"><input type="checkbox" id="togRays" checked>光线</label>
+          <label class="tog"><input type="checkbox" id="togLabels" checked>标注</label>
+          <label class="tog"><input type="checkbox" id="togFigure" checked>坐着的人</label>
+        </div>
+        <div class="btnrow">
+          <button class="act" id="exportAnalysis">导出分析图 PNG</button>
+          <button class="act ghost" id="exportSeasons">导出四季对比图</button>
+        </div>
+        <div class="btnrow btnrow-sub">
+          <button class="act linkish" id="savePng">仅保存当前纯净画面 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <span class="f-title">计算方式</span><br>
+    太阳位置由真实天文公式算出，不是预设动画：赤纬 <code>δ = 23.44°·sin(360°(284+N)/365)</code>，时角 <code>H = 15°×(真太阳时 − 12)</code>，
+    再由球面三角得到高度角与方位角；光线沿太阳方向向量投射，树影只有穿过 1200×1200 天窗的部分才能进入庭内，落在室内抛光混凝土面、石灰白墙与长椅上的位置逐点求交。
+    时刻为真太阳时（太阳正午为 12:00），树冠以椭球体近似，疏密随季节变化：冬裸枝、春萌芽、夏浓荫、秋落叶。
+    实测表明：在武汉（北纬 30.6°）默认参数下，5月11日—8月1日（共 83 天）午后太阳偏高偏西北，西南角既有落叶树的影子全天不入庭——因此本方案的真实叙事是<strong>「盛夏庭院自成阴凉，秋冬树影登场」</strong>；切换至东京（35.7°）、里加（57.0°）或手动调节纬度，可验证同一原型在不同气候区的树影日历。
+    <div class="f-meta">
+      <strong>建筑参数（以方案图纸为准）</strong>：庭院 4×4 m · 墙厚 200 mm · 净高 2600 mm + 屋面板 200 mm = <strong>整体高 2.8 m</strong> · 天窗 1200×1200 mm（双层玻璃铝框，与屋面齐平）· 长椅 1800×450 mm 高 450 mm（白混凝土+橡木面）· 入口 2400 mm 宽无框推拉玻璃门（通向室外透水碎石露台）· 室内抛光混凝土 · 石灰涂料白墙 · 西南角墙外既有落叶树（原样保留不修剪）。<br>
+      <strong>声明</strong>：本模拟器画面由天文公式与几何求交实时计算生成；方案册效果图为生成式 AI 可视化，概念、空间布局与平剖图纸为作者本人创作（具体工具信息见投稿 AI 声明）。
+    </div>
+  </footer>
+</div>
+
+<!-- 采用经典顺序脚本 + window.Kageniwa 命名空间，确保本地双击 file:// 与静态托管均可零依赖直接运行 -->
+<script src="js/config.js"></script>
+<script src="js/solar.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
