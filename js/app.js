@@ -32,7 +32,7 @@
       ? "夜间无直射"
       : "直射 " + Math.round(bench.direct * 100) + "% · 其余在屋顶阴影里";
 
-    const patchArea = patches.filter(p => p.surf.id !== "bench").reduce((a, p) => a + p.area, 0);
+    const patchArea = patches.reduce((a, p) => a + p.area, 0);
     const patchNames = patches.filter(p => p.area > 0.03).map(p => p.surf.name);
     $("stPatch").innerHTML = sun.alt <= 0 ? "—" : patchArea.toFixed(1) + " <small>m²</small>";
     $("stPatchS").textContent = sun.alt <= 0
@@ -192,13 +192,15 @@
     render();
   }, { passive: false });
 
-  $("zoomIn").addEventListener("click", () => { S.dist = clamp(S.dist * 0.88, 7.5, 19); render(); });
-  $("zoomOut").addEventListener("click", () => { S.dist = clamp(S.dist * 1.14, 7.5, 19); render(); });
-  $("resetView").addEventListener("click", () => { S.yaw = -0.05; S.pitch = 0.30; S.dist = 13.4; render(); });
+  $("zoomIn").addEventListener("click", () => { S.dist = clamp(S.dist * 0.88, 7.5, 20); render(); });
+  $("zoomOut").addEventListener("click", () => { S.dist = clamp(S.dist * 1.14, 7.5, 20); render(); });
+  $("resetView").addEventListener("click", () => { S.yaw = -0.05; S.pitch = 0.30; S.dist = 14.4; render(); });
 
   /* ============ 保存 / 导出分析图 PNG ============ */
-  $("exportAnalysis").addEventListener("click", () => K.exporter.exportAnalysis());
-  $("exportSeasons").addEventListener("click", () => K.exporter.exportFourSeasons());
+  $("exportAnalysis").addEventListener("click", () => K.exporter.exportAnalysis("zh"));
+  $("exportSeasons").addEventListener("click", () => K.exporter.exportFourSeasons("zh"));
+  if ($("exportAnalysisEn")) $("exportAnalysisEn").addEventListener("click", () => K.exporter.exportAnalysis("en"));
+  if ($("exportSeasonsEn")) $("exportSeasonsEn").addEventListener("click", () => K.exporter.exportFourSeasons("en"));
   $("savePng").addEventListener("click", () => {
     render();
     cv.toBlob(blob => {

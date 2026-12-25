@@ -41,7 +41,7 @@
   function setupCamera() {
     const S = K.state;
     const az = -Math.PI * 0.556 + S.yaw; // 自南偏西望向北：树在左前景，庭内北墙/东墙/长椅清晰可见
-    const target = { x: -0.35, y: 0.20, z: 1.50 };
+    const target = { x: -0.58, y: -0.05, z: 1.50 };
     cam.pos = {
       x: target.x + S.dist * Math.cos(S.pitch) * Math.cos(az),
       y: target.y + S.dist * Math.cos(S.pitch) * Math.sin(az),
@@ -226,13 +226,13 @@
   const plasterPattern = makePlasterPattern();
   const concretePattern = makeConcretePattern();
 
-  // 室外透水碎石露台颗粒
+  // 室外透水碎石露台颗粒（匹配扩展后的西南退让基底 [-5.5, 3.4]）
   const GRAVEL_PEBBLES = (() => {
     const r = mulberry32(731);
     const list = [];
-    for (let i = 0; i < 680; i++) {
-      const x = lerp(-4.8, 3.4, r());
-      const y = lerp(-4.8, 3.4, r());
+    for (let i = 0; i < 760; i++) {
+      const x = lerp(-5.5, 3.4, r());
+      const y = lerp(-5.5, 3.4, r());
       if (x > -OUTER + 0.05 && x < OUTER - 0.05 && y > -OUTER + 0.05 && y < OUTER - 0.05) continue;
       list.push({
         x, y,
@@ -250,20 +250,21 @@
     const list = [];
     for (let i = 0; i < 95; i++) {
       const ang = r() * Math.PI * 2;
-      const dist = 0.22 + Math.pow(r(), 0.72) * 2.15;
+      const dist = 0.22 + Math.pow(r(), 0.72) * 1.95;
       const x = TREE.x + Math.cos(ang) * dist;
       const y = TREE.y + Math.sin(ang) * dist;
       if (x > -OUTER && x < OUTER && y > -OUTER && y < OUTER) continue;
+      if (x < -5.45 || y < -5.45) continue;
       list.push({ x, y, rot: r() * Math.PI, sz: 0.042 + r() * 0.036, ci: (r() * 5) | 0 });
     }
     return list;
   })();
 
-  // 树旁枯山水苔石（呼应方案首页效果图）
+  // 树旁枯山水苔石（位于西南碎石露台，距树干与建筑外墙均留足呼吸感）
   const GARDEN_STONES = [
-    { x: -3.55, y: -2.05, rx: 0.34, ry: 0.23, h: 0.24, moss: true },
-    { x: -2.25, y: -3.65, rx: 0.24, ry: 0.17, h: 0.16, moss: true },
-    { x: -3.95, y: -2.75, rx: 0.18, ry: 0.14, h: 0.12, moss: false }
+    { x: -4.15, y: -2.65, rx: 0.34, ry: 0.23, h: 0.24, moss: true },
+    { x: -2.75, y: -4.25, rx: 0.24, ry: 0.17, h: 0.16, moss: true },
+    { x: -4.55, y: -3.35, rx: 0.18, ry: 0.14, h: 0.12, moss: false }
   ];
 
   function skyColors(alt) {
@@ -328,8 +329,8 @@
 
     ctx.save();
     tracePoly([
-      { x: -4.8, y: -4.8, z: 0.004 }, { x: 3.4, y: -4.8, z: 0.004 },
-      { x: 3.4, y: 3.4, z: 0.004 }, { x: -4.8, y: 3.4, z: 0.004 }
+      { x: -5.5, y: -5.5, z: 0.004 }, { x: 3.4, y: -5.5, z: 0.004 },
+      { x: 3.4, y: 3.4, z: 0.004 }, { x: -5.5, y: 3.4, z: 0.004 }
     ]);
     ctx.clip();
 
@@ -729,23 +730,40 @@
     }
   }
 
-  /* ============ 平面小图 ============ */
-  function drawPlan(sun, density) {
+  /* ============ 平面小图（统一坐标系：树干 (-3.50,-3.50)，外墙角距树干 1.84 m > 1.80 m 滴水线） ============ */
+  function drawPlan(sun, density, lang) {
     const S = K.state;
-    const s2 = 300, m = 28, scale = (s2 - 2 * m) / 9.4;
-    const X = x => s2 / 2 + x * scale;
-    const Y = y => s2 / 2 - y * scale;
+    const isEn = lang === "en";
+    const s2 = 300, m = 22, span = 10.6;
+    const scale = (s2 - 2 * m) / span;
+    // 将世界 [-5.8, +4.8] 居中映射，保证 (-3.5, -3.5) 树冠与 (+2.2, +2.2) 建筑均完整居中
+    const cxWorld = -1.0, cyWorld = -1.0;
+    const X = x => s2 / 2 + (x - cxWorld) * scale;
+    const Y = y => s2 / 2 - (y - cyWorld) * scale;
     pctx.setTransform(1, 0, 0, 1, 0, 0);
     pctx.clearRect(0, 0, s2, s2);
     pctx.fillStyle = "#f7f3ea";
     pctx.fillRect(0, 0, s2, s2);
 
+    // 室外透水碎石露台 [-5.5, 3.4]
     pctx.fillStyle = "#e8e0cf";
-    pctx.fillRect(X(-4.7), Y(3.3), 8 * scale, 8 * scale);
+    pctx.fillRect(X(-5.5), Y(3.4), 8.9 * scale, 8.9 * scale);
 
+    // 基准滴水线虚线圈（R = 1.8 m，直观可见建筑外墙位于圈外）
+    pctx.save();
+    pctx.setLineDash([4, 3]);
+    pctx.beginPath();
+    pctx.arc(X(TREE.x), Y(TREE.y), 1.8 * scale, 0, Math.PI * 2);
+    pctx.strokeStyle = "rgba(74,93,67,0.55)";
+    pctx.lineWidth = 1.1;
+    pctx.stroke();
+    pctx.restore();
+
+    // 200mm 墙体外轮廓 (4400 × 4400)
     pctx.fillStyle = "#7c7464";
     pctx.fillRect(X(-OUTER), Y(OUTER), (OUTER * 2) * scale, (OUTER * 2) * scale);
 
+    // 4000 × 4000 室内抛光混凝土
     pctx.fillStyle = "#f7f4ec";
     pctx.fillRect(X(-HALF), Y(HALF), 4 * scale, 4 * scale);
 
@@ -766,31 +784,31 @@
     pctx.fillRect(X(S.skyX - SKY), Y(S.skyY + SKY), 1.2 * scale, 1.2 * scale);
     pctx.strokeRect(X(S.skyX - SKY), Y(S.skyY + SKY), 1.2 * scale, 1.2 * scale);
 
-    // 长椅
+    // 长椅 1800×450（北墙东段）
     pctx.fillStyle = "#b38e64";
     pctx.fillRect(X(BENCH.x0), Y(BENCH.y1), (BENCH.x1 - BENCH.x0) * scale, (BENCH.y1 - BENCH.y0) * scale);
 
-    // 西南既有落叶树
+    // 西南既有落叶树冠
     const pal = leafPalette(S.day)[1];
     pctx.beginPath();
     pctx.arc(X(TREE.x), Y(TREE.y), S.canopyR * scale, 0, Math.PI * 2);
     pctx.fillStyle = "rgba(" + pal.join(",") + "," + (0.16 + density * 0.48).toFixed(2) + ")";
     pctx.fill();
     pctx.strokeStyle = "rgba(74,93,67,0.72)";
-    pctx.lineWidth = 1.4;
+    pctx.lineWidth = 1.3;
     pctx.stroke();
     pctx.beginPath();
-    pctx.arc(X(TREE.x), Y(TREE.y), 3.4, 0, Math.PI * 2);
+    pctx.arc(X(TREE.x), Y(TREE.y), 3.2, 0, Math.PI * 2);
     pctx.fillStyle = "#6b543c";
     pctx.fill();
 
     if (sun.alt > 0) {
       const az = sun.az * D2R;
-      const from = { x: Math.sin(az) * 4.15, y: Math.cos(az) * 4.15 };
-      const to = { x: Math.sin(az) * 2.45, y: Math.cos(az) * 2.45 };
+      const from = { x: Math.sin(az) * 4.3, y: Math.cos(az) * 4.3 };
+      const to = { x: Math.sin(az) * 2.55, y: Math.cos(az) * 2.55 };
       pctx.strokeStyle = "#c08a2d";
       pctx.fillStyle = "#c08a2d";
-      pctx.lineWidth = 2.4;
+      pctx.lineWidth = 2.3;
       pctx.beginPath();
       pctx.moveTo(X(from.x), Y(from.y));
       pctx.lineTo(X(to.x), Y(to.y));
@@ -803,7 +821,7 @@
       pctx.closePath();
       pctx.fill();
       pctx.beginPath();
-      pctx.arc(X(from.x), Y(from.y), 5.5, 0, Math.PI * 2);
+      pctx.arc(X(from.x), Y(from.y), 5.2, 0, Math.PI * 2);
       pctx.fillStyle = "#ecc05d";
       pctx.fill();
       pctx.strokeStyle = "#b88226";
@@ -812,22 +830,22 @@
     }
 
     pctx.fillStyle = "#3f3b33";
-    pctx.font = 'bold 14px "Noto Serif SC",serif';
+    pctx.font = 'bold 14px "Georgia","Noto Serif SC",serif';
     pctx.textAlign = "center";
-    pctx.fillText("N", s2 - 24, 24);
+    pctx.fillText("N", s2 - 22, 24);
     pctx.beginPath();
-    pctx.moveTo(s2 - 24, 30);
-    pctx.lineTo(s2 - 28.5, 43);
-    pctx.lineTo(s2 - 19.5, 43);
+    pctx.moveTo(s2 - 22, 30);
+    pctx.lineTo(s2 - 26.5, 43);
+    pctx.lineTo(s2 - 17.5, 43);
     pctx.closePath();
     pctx.fillStyle = "#7c7464";
     pctx.fill();
 
-    pctx.font = '11.5px "Noto Sans SC",sans-serif';
-    pctx.fillStyle = "#6e675a";
-    pctx.textAlign = "left";
-    pctx.fillText("落叶树", X(TREE.x) - 16, Y(TREE.y) + S.canopyR * scale + 15);
-    pctx.fillText("天窗", X(S.skyX) - 12, Y(S.skyY) + 4);
+    pctx.font = '11px "Segoe UI","Noto Sans SC",sans-serif';
+    pctx.fillStyle = "#5c564a";
+    pctx.textAlign = "center";
+    pctx.fillText(isEn ? "Tree" : "落叶树", X(TREE.x), Y(TREE.y) + S.canopyR * scale + 13);
+    pctx.fillText(isEn ? "Sky" : "天窗", X(S.skyX), Y(S.skyY) + 4);
   }
 
   /* ============ 主渲染 ============ */
@@ -883,8 +901,8 @@
       }
     }
 
-    /* 2. 建筑基地底座与室外透水碎石露台 */
-    const B = { x0: -4.8, x1: 3.4, y0: -4.8, y1: 3.4, z0: -0.34 };
+    /* 2. 建筑基地底座与室外透水碎石露台（扩展西南边界以完整承载退让后的树木与滴水线） */
+    const B = { x0: -5.5, x1: 3.4, y0: -5.5, y1: 3.4, z0: -0.34 };
     // 底座下方柔和承托投影
     poly(
       [
@@ -1048,6 +1066,18 @@
         const ghost = pt.surf.id === "west" || pt.surf.id === "south" || (!eastVisibleSolid && pt.surf.id === "east");
         const mult = ghost ? 0.16 : 1;
 
+        ctx.save();
+        // 严格裁除被 0.45 m 高实体长椅遮挡的地面与墙面光斑区域
+        if (pt.hole && pt.hole.length >= 3) {
+          const hp = pt.hole.map(proj);
+          ctx.beginPath();
+          ctx.rect(0, 0, W, H);
+          ctx.moveTo(hp[0].x, hp[0].y);
+          for (let i = 1; i < hp.length; i++) ctx.lineTo(hp[i].x, hp[i].y);
+          ctx.closePath();
+          ctx.clip("evenodd");
+        }
+
         const c = pt.pts.reduce((a, p) => ({ x: a.x + p.x / pt.pts.length, y: a.y + p.y / pt.pts.length, z: a.z + p.z / pt.pts.length }), { x: 0, y: 0, z: 0 });
         // 墙面柔和二次漫反射光晕
         const halo = pt.pts.map(p => ({ x: lerp(c.x, p.x, 1.12), y: lerp(c.y, p.y, 1.12), z: lerp(c.z, p.z, 1.12) }));
@@ -1057,6 +1087,7 @@
         // 日光中心微亮核
         const inner = pt.pts.map(p => ({ x: lerp(c.x, p.x, 0.90), y: lerp(c.y, p.y, 0.90), z: lerp(c.z, p.z, 0.90) }));
         poly(inner, "rgba(255,253,245," + (patchAlpha * 0.45 * mult).toFixed(3) + ")");
+        ctx.restore();
       }
     }
 
@@ -1239,11 +1270,17 @@
       null, "rgba(80,72,60,0.62)", 1.2
     );
 
-    // 11c. 齐平屋面的 1200×1200 双层玻璃天窗与深灰铝框
+    // 11c. 齐平屋面的 1200×1200 净透光双层玻璃天窗（深灰铝框设于井口外缘，保证净透光口与算法一致）
     const skyTopCorners = [
       { x: sx0, y: sy0, z: TOTAL_H }, { x: sx1, y: sy0, z: TOTAL_H },
       { x: sx1, y: sy1, z: TOTAL_H }, { x: sx0, y: sy1, z: TOTAL_H }
     ];
+    poly([
+      { x: sx0 - 0.045, y: sy0 - 0.045, z: TOTAL_H },
+      { x: sx1 + 0.045, y: sy0 - 0.045, z: TOTAL_H },
+      { x: sx1 + 0.045, y: sy1 + 0.045, z: TOTAL_H },
+      { x: sx0 - 0.045, y: sy1 + 0.045, z: TOTAL_H }
+    ], null, "rgba(52,50,46,0.88)", 2.0);
     polyGrad(
       skyTopCorners,
       { x: sx0, y: sy0, z: TOTAL_H }, { x: sx1, y: sy1, z: TOTAL_H },
@@ -1252,14 +1289,8 @@
         [0.48, "rgba(250,253,255," + (0.16 + 0.14 * dayLight).toFixed(3) + ")"],
         [1, "rgba(162,196,216," + (0.20 + 0.16 * dayLight).toFixed(3) + ")"]
       ],
-      "rgba(52,50,46,0.92)", 2.2
+      "rgba(66,64,60,0.68)", 1.1
     );
-    poly([
-      { x: sx0 + 0.045, y: sy0 + 0.045, z: TOTAL_H },
-      { x: sx1 - 0.045, y: sy0 + 0.045, z: TOTAL_H },
-      { x: sx1 - 0.045, y: sy1 - 0.045, z: TOTAL_H },
-      { x: sx0 + 0.045, y: sy1 - 0.045, z: TOTAL_H }
-    ], null, "rgba(66,64,60,0.45)", 0.9);
     poly(skylightCorners(), null, "rgba(88,80,66,0.48)", 1.0);
 
     /* 12. 精细太阳光线示意线 */
@@ -1348,5 +1379,5 @@
     return out;
   }
 
-  K.renderer = { canvas: cv, planCanvas: plan, render, resize, snapshot };
+  K.renderer = { canvas: cv, planCanvas: plan, render, drawPlan, resize, snapshot };
 })(window);
